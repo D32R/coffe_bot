@@ -186,6 +186,15 @@ async def main():
         await m.answer(fmt_status(row), reply_markup=machine_menu_kb(data["machine_id"]), parse_mode="Markdown")
 
     try:
+        # Restore the Telegram polling worker without discarding queued updates.
+        webhook = await bot.get_webhook_info()
+        if webhook.url:
+            if not await bot.delete_webhook(drop_pending_updates=False):
+                raise RuntimeError("Telegram did not clear the webhook")
+            webhook = await bot.get_webhook_info()
+            if webhook.url:
+                raise RuntimeError("A Telegram webhook is still set")
+            print("Telegram webhook cleared; pending updates retained", flush=True)
         await dp.start_polling(bot)
     finally:
         await db.close()
